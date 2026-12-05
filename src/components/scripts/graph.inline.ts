@@ -3,6 +3,7 @@ import { removeAllChildren, simplifySlug, resolveBasePath } from "@quartz-commun
 import { getCurrentGraphSlug } from "./currentSlug";
 import { buildGraphData, contentBySlug } from "./graphData";
 import { readGraphConfig } from "./graphConfig";
+import { cssColorToRgb } from "./cssColor";
 
 (function () {
   function getSlugFromUrl() {
@@ -77,17 +78,10 @@ import { readGraphConfig } from "./graphConfig";
       localStorage.setItem(localStorageKey, JSON.stringify(Array.from(visited)));
     }
 
-    // Resolves CSS color values containing calc()/var() that PixiJS cannot parse.
-    // Uses a temp DOM element so the browser's CSS engine evaluates the expression.
+    // Resolves CSS color values containing calc()/var() that PixiJS cannot parse:
+    // the browser's CSS engine evaluates the expression (see cssColor.ts).
     function resolveColor(value, fallback) {
-      if (!value) return fallback;
-      var el = document.createElement("div");
-      el.style.color = value;
-      el.style.position = "absolute";
-      el.style.visibility = "hidden";
-      document.body.appendChild(el);
-      var resolved = parseRgb(getComputedStyle(el).color);
-      el.remove();
+      var resolved = cssColorToRgb(value);
       return resolved ? resolved.color : fallback;
     }
 
@@ -106,22 +100,9 @@ import { readGraphConfig } from "./graphConfig";
     };
 
     // Computed colours can be oklch(), color(srgb …) or color-mix() results, which
-    // PixiJS can't parse. Painting one pixel converts any CSS colour to sRGB.
-    var colorCtx = null;
+    // PixiJS can't parse: convert them to rgb() (see cssColor.ts).
     function parseRgb(value) {
-      if (!value) return null;
-      if (!colorCtx) {
-        var canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 1;
-        colorCtx = canvas.getContext("2d", { willReadFrequently: true });
-      }
-      if (!colorCtx) return null;
-      colorCtx.clearRect(0, 0, 1, 1);
-      colorCtx.fillStyle = "rgba(0, 0, 0, 0)";
-      colorCtx.fillStyle = value;
-      colorCtx.fillRect(0, 0, 1, 1);
-      var d = colorCtx.getImageData(0, 0, 1, 1).data;
-      return { color: "rgb(" + d[0] + ", " + d[1] + ", " + d[2] + ")", alpha: d[3] / 255 };
+      return cssColorToRgb(value);
     }
 
     function readGraphColors(container) {
