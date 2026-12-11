@@ -815,4 +815,4 @@ import { cssColorToRgb } from "./cssColor";
     }
     document.addEventListener("themechange", handleThemeChange);
   }
-})();
+)();
