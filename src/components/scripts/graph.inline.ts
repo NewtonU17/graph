@@ -62,7 +62,7 @@ import { cssColorToRgb } from "./cssColor";
   initGraph();
 
   function initGraph() {
-    // Set by renderGraph once the libraries have loaded.
+    // Set by Graph once the libraries have loaded.
     var d3;
     var PIXI;
 
@@ -190,6 +190,11 @@ import { cssColorToRgb } from "./cssColor";
 
       var nodes = [];
       var nodeMap = new Map();
+      function isProjectNode(d) {
+  return (d.tags || []).some(function (tag) {
+    return tag.toLowerCase().replace(/^#/, "") === "project";
+  });
+}
       graphData.nodes.forEach(function (n) {
         var node = {
           id: n.id,
@@ -203,6 +208,7 @@ import { cssColorToRgb } from "./cssColor";
         nodes.push(node);
         nodeMap.set(n.id, node);
       });
+      
 
       var graphLinks = graphData.links.map(function (link) {
         return { source: nodeMap.get(link.source), target: nodeMap.get(link.target) };
@@ -210,7 +216,8 @@ import { cssColorToRgb } from "./cssColor";
 
       var degree = graphData.degree;
       function nodeRadius(d) {
-        return 2 + Math.sqrt(degree.get(d.id) || 0);
+        var radius = 2 + Math.sqrt(degree.get(d.id) || 0);
+        return isProjectNode(d) ? radius * 1.6 : radius;
       }
 
       var styles = getComputedStyle(document.documentElement);
@@ -233,6 +240,9 @@ import { cssColorToRgb } from "./cssColor";
       var lineHighlight = pick("lineHighlight", gray);
       var labelColor = pick("text", dark);
       var visitedFill = { color: tertiary, alpha: 1 };
+      // Highlight for project nodes
+      var projectFill = { color: 0xD69E36, alpha: 1 };
+      var projectRing = { color: 0xD69E36, alpha: 0.9 };
 
       var app = new PIXI.Application();
       await app.init({
@@ -296,8 +306,11 @@ import { cssColorToRgb } from "./cssColor";
 
       function nodeColor(d) {
         var isCurrent = d.id === slug;
+      
         if (isCurrent) {
           return focusedFill;
+        } else if (isProjectNode(d)) {
+          return projectFill;
         } else if (d.id.startsWith("tags/")) {
           return tagStroke;
         } else if (visited.has(d.id)) {
@@ -441,12 +454,34 @@ import { cssColorToRgb } from "./cssColor";
         var color = nodeColor(node);
 
         var gfx = new PIXI.Graphics();
-        gfx.circle(0, 0, nodeRadius(node));
+        
+        var radius = nodeRadius(node);
+        
+        if (isProjectNode(node)) {
+          // Outer ring
+          gfx.circle(0, 0, radius + 3);
+          gfx.stroke({
+            width: 1.5,
+            color: projectRing.color,
+            alpha: projectRing.alpha,
+          });
+        }
+        
+        gfx.circle(0, 0, radius);
+        
         if (isTagNode) {
           gfx.fill({ color: light });
-          gfx.stroke({ width: 2, color: color.color, alpha: color.alpha });
+          gfx.stroke({
+            width: 2,
+            color: color.color,
+            alpha: color.alpha,
+          });
         } else {
-          gfx.fill({ color: color.color, alpha: color.alpha });
+          gfx.fill({
+            color: color.color,
+            alpha: color.alpha,
+          });
+}
         }
 
         gfx.eventMode = "static";
