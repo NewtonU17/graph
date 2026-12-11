@@ -482,7 +482,7 @@ import { cssColorToRgb } from "./cssColor";
             alpha: color.alpha,
           });
 }
-        }
+        
 
         gfx.eventMode = "static";
         gfx.cursor = "pointer";
